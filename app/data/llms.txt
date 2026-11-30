@@ -1,0 +1,60 @@
+# Node Budding
+
+Node Budding races two neural networks on the same lessons. Eden is a network that grows and edits itself: neurons bud mutated copies along the paths that earn reward, keep short- and long-term memories, release chemical signals, and an observer neuron rewrites its text DNA. The standard AI is a normal fixed network trained by backprop. Both are capped at the same number of thinking neurons. A brain wins by holding full marks for 50 lessons in a row.
+
+## Tasks
+- lights: Count the lights: 10 lamps, some lit; answer how many are on (0-10). Counts 2-8 are tested on light patterns never shown in lessons, so passing means it generalized.
+- recite: Say the next number: lamp n is lit, answer n+1. Only 10 facts, so memory can win outright; it is a demo of memory, not of learning.
+- custom: Your own data, sent through the API: any number of inputs, answers 0..K-1. 20% of each answer's examples are held back as the test.
+
+## Modes
+- teacher: After each guess the brain is told the right answer (supervised learning).
+- reward: After each guess the brain is only told right (+1) or wrong (0). It has to explore and learn from reward alone (reinforcement learning; the standard AI uses REINFORCE with a baseline).
+
+## Eden's ideas (each can be switched off)
+- budding (Budding from the winning path): When an answer earns reward, Eden traces the strongest chain of neurons behind it. A proven neuron under heavy load buds: it copies itself, drops its weak wires and mutates. Every other bud also grows random new wires. After 150 lessons bud and parent are knocked out in turn; one that adds no reward loses.
+- mutation (Neurons grow wires by mutation): Every 20 lessons a random neuron grows a new wire at zero strength. It learns gently for its first 100 lessons; wires still weak after 300 are pruned.
+- ram (RAM neurons (short-term memory)): A surprising pattern is stored at once, by its text ID, in one of 6 RAM neurons wired to the right answer. When that exact pattern returns, the decoder switches the neuron on and it pushes the answer. An entry unused for 150 lessons is forgotten.
+- ltm (Long-term memory neurons): Each long-term neuron holds 16 entries, up to 3 neurons. A RAM memory that came back is moved here by the observer. Entries stay until the wiring has absorbed them and the space is needed.
+- sleep (Sleep): Every 200 lessons Eden replays its memories to train its own wiring. Memories the wiring can now answer alone are absorbed. One that still won't absorb after two sleeps makes the neurons on its path bud, or wakes a dormant gene for that answer.
+- dormant (Dormant genes): A neuron that loses is kept in the DNA as a dormant gene with its wiring, and can be switched back on with the same ID and weights.
+- regression (Memories as tests): Before a neuron is removed, Eden checks that everything it learned from memory still gets the right answer without it. If something would break, the neuron stays.
+- shortcuts (Shortcuts that harden): If training keeps pulling on an eye-to-answer wire that doesn't exist, Eden opens a trial shortcut. Shortcuts that carry real signal after 150 lessons become permanent; the rest close.
+- cleanup (DNA cleanup): During sleep Eden reads its DNA for two neurons that compute the same thing and merges them, freeing a slot.
+- nodenites (Nodenites): Chemical particles that drift between neurons as noise. They move more often toward neurons on paths that earn reward, raise learning where they gather (up to 1.9x), add a little noise there while learning, and now and then try a weak new wire. The observer sets how many are made.
+- base_chem (Base chemical signal): A brain-wide level that scales all of Eden's learning. It stays at full strength while Eden makes mistakes and falls to a quarter as reward rises, so learned wiring settles instead of wobbling.
+- memnites (Memory nites): Messengers that carry one memory along the neurons on its path, teaching each neuron they pass, and leave a scent that draws nodenites there.
+- observer (Observer (smart) neuron): Watches reward and writes DNA instructions: sets nodenite production, moves recurring RAM memories to long-term memory, finds the answer Eden gets wrong most and buds or grows a neuron aimed at it, sends memory nites, turns calm mode on when doing well, and holds off on rebuilding while reward is too low to learn from. It takes one neuron slot.
+- myelin (Myelin (protects what worked)): A myelin neuron wraps the wires that carried each right answer a little more, up to 80%: a fully wrapped wire learns at 20% speed, so 80% of the pattern is fixed and 20% stays plastic. A wrong answer thins the sheath on the wires that misled it, so bad habits can still be unlearned. It takes one neuron slot.
+
+## DNA instructions (POST text to /api/races/{id}/dna)
+- BUD <neuron> [reason]: Copy a thinking neuron with mutations; it then competes with its parent.
+- GROW class=<answer>: Grow a new neuron aimed at one answer, starting from that answer's average pattern.
+- WIRE <from>><to> [weight]: Add a wire, e.g. WIRE I3>O4 0.2. Wires only point toward the answers.
+- PRUNE <from>><to>: Remove a wire.
+- RETIRE <neuron>: Turn a neuron into a dormant gene.
+- WAKE <neuron>: Re-express a dormant gene.
+- MERGE <keep> <remove>: Merge the second neuron into the first.
+- REMEMBER <RAM id>: Move a short-term memory into long-term memory.
+- SEND <memory entry id>: Send a memory nite carrying that entry along its path.
+- SET nodenites <rate>: Nodenites produced per lesson (0-1).
+- SET calm on|off: Pause or resume rewiring.
+- SLEEP: Sleep now: replay memories and clean up.
+
+## Fairness
+- Both brains get the same lessons in the same order and the same cap on thinking neurons.
+- Both learn by backprop with Adam at the same base learning rate (0.01). The standard AI uses a decaying rate (lr / sqrt(1 + t/2000)), the best of the schedules tried for it.
+- Eden's extra practice (sleep replays, memory nites) is matched: the standard AI gets the same number of extra practice steps on its own recent lessons.
+- Settings were tuned on races 1-20; the validation report uses races 101-130.
+
+## API
+Machine-readable description: http://127.0.0.1:8765/api
+OpenAPI: http://127.0.0.1:8765/api/openapi.json
+
+Quick start:
+  curl -s -X POST http://127.0.0.1:8765/api/races -d '{"task":"lights","seed":1}'
+  curl -s -X POST http://127.0.0.1:8765/api/races/r1/step -d '{"lessons":2000}'
+  curl -s http://127.0.0.1:8765/api/races/r1/dna
+  curl -s -X POST http://127.0.0.1:8765/api/races/r1/predict -d '{"key":"1110000000"}'
+
+MCP (for agents): run `python -m nodebud mcp` as a stdio MCP server.

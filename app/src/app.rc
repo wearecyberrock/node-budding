@@ -1,0 +1,28 @@
+// Windows resources for EdenNode.exe / eden-node.exe: the icon and version info.
+#include <winver.h>
+
+1 ICON "../assets/eden_node.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "ElevEden"
+      VALUE "FileDescription", "Eden Node Lab - self-growing neural network lab"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "ProductName", "Eden Node Lab"
+      VALUE "ProductVersion", "1.0.0"
+      VALUE "LegalCopyright", "AI Node Budding concept by Shakir"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

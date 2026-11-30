@@ -1,0 +1,17 @@
+[Unit]
+Description=Eden Node Lab (self-growing neural network lab, web + API for agents)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/eden-node.env
+WorkingDirectory=__DIST__
+ExecStart=/bin/sh -c 'exec __DIST__/eden-node serve --host "${EDEN_NODE_HOST:-127.0.0.1}" --port "${EDEN_NODE_PORT:-8765}"'
+Restart=always
+RestartSec=3
+# EDEN_NODE_TOKEN comes from the environment file; every request except /api/health needs it
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
